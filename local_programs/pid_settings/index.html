@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+
+<body>
+    <!-- create a list of 10 inputs and one send button -->
+    <!-- these are for numers so adjust -->
+    <!-- add titles on top of each input -->
+    <form id="monForm">
+        <div class="column">
+            <div>
+                <label for="roll_kp">Roll Kp</label>
+                <input id="roll_kp" value="1" step="0.1" type="number" placeholder="roll kp">
+                <label for="roll_ki">Roll Ki</label>
+                <input id="roll_ki" value="0" step="0.1" type="number" placeholder="roll ki">
+                <label for="roll_kd">Roll Kd</label>
+                <input id="roll_kd" value="0" step="0.1" type="number" placeholder="roll kd">
+            </div>
+            <div>
+                <label for="pitch_kp">Pitch Kp</label>
+                <input id="pitch_kp" value="1" step="0.1" type="number" placeholder="pitch kp">
+                <label for="pitch_ki">Pitch Ki</label>
+                <input id="pitch_ki" value="0" step="0.1" type="number" placeholder="pitch ki">
+                <label for="pitch_kd">Pitch Kd</label>
+                <input id="pitch_kd" value="0" step="0.1" type="number" placeholder="pitch kd">
+            </div>
+            <div>
+                <label for="yaw_kp">Yaw Kp</label>
+                <input id="yaw_kp" value="1" step="0.1" type="number" placeholder="yaw kp">
+                <label for="yaw_ki">Yaw Ki</label>
+                <input id="yaw_ki" value="0" step="0.1" type="number" placeholder="yaw ki">
+                <label for="yaw_kd">Yaw Kd</label>
+                <input id="yaw_kd" value="0" step="0.1" type="number" placeholder="yaw kd">
+            </div>
+        </div>
+        <div class="bottom">
+        <label for="throttle">Throttle</label>
+        <input id="throttle" value="1" step="0.1" type="number" placeholder="throttle">
+        <button type="submit">Send</button>
+        </div>
+    </form>
+
+    <script>
+
+        document.getElementById("monForm").addEventListener("submit", function (e) {
+
+            e.preventDefault(); // empêche le reload
+
+            // Récupération des valeurs
+            const data = {
+
+                roll: {
+                    kp: Number(document.getElementById("roll_kp").value),
+                    ki: Number(document.getElementById("roll_ki").value),
+                    kd: Number(document.getElementById("roll_kd").value),
+                },
+
+                pitch: {
+                    kp: Number(document.getElementById("pitch_kp").value),
+                    ki: Number(document.getElementById("pitch_ki").value),
+                    kd: Number(document.getElementById("pitch_kd").value),
+                },
+
+                yaw: {
+                    kp: Number(document.getElementById("yaw_kp").value),
+                    ki: Number(document.getElementById("yaw_ki").value),
+                    kd: Number(document.getElementById("yaw_kd").value),
+                },
+
+                throttle: Number(document.getElementById("throttle").value)
+            };
+
+
+            // Envoi vers Flask
+            fetch("http://127.0.0.1:5000/api/pid", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(data)
+
+            })
+                .then(r => r.json())
+                .then(res => {
+                    console.log("Réponse serveur :", res);
+                });
+
+        });
+
+    </script>
+
+
+    <!-- create a css style for the form -->
+    <!-- add color and styling -->
+    <!-- make the label at the left of inputs not on top -->
+    <style>
+        body {
+            margin: 0;
+            height: 100vh;
+
+            display: flex;
+            justify-content: center;
+            /* horizontal */
+            align-items: center;
+            /* vertical */
+        }
+
+
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 150px;
+            align-items: center;
+            /*  centers it on the page */
+
+        }
+
+        div.column {
+            display: flex;
+            flex-direction: row;
+            gap: 20px;
+        }
+
+        .bottom {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+
+        }
+
+        label {
+            display: inline-block;
+            width: 200px;
+            /* Adjust width as needed */
+        }
+
+        input {
+            padding: 5px;
+        }
+
+        button {
+            padding: 10px;
+        }
+    </style>
+
+</body>
+
+</html>
