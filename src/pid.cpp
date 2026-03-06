@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include <MadgwickAHRS.h>
 #include <pid.h>
+
 // ICM-20602 I2C address (default is 0x68 when AD0 is low)
 #define ICM20602_ADDR 0x68
 
@@ -21,12 +22,13 @@ float roll_Kp = 1.0, roll_Ki = 0.05, roll_Kd = 0.02;
 float yaw_error, yaw_previous_error = 0, yaw_error_sum = 0;
 float yaw_Kp = 1.0, yaw_Ki = 0.05, yaw_Kd = 0.02;
 
+float throttle = 0;
+
 Madgwick filter;
 int mad_freq = 100; // 100 Hz update rate for Madgwick filter
 float roll, pitch, heading;
 
 String p1 = ";";
-
 
 float convertRawAcceleration(int aRaw)
 {
@@ -69,6 +71,42 @@ void backLeftController(int throttle)
     analogWrite(2, value); // PWM pin for back left motor
 }
 
+#if PID_SETUP
+void chgmt_pid(void *parameters)
+{
+    for (;;)
+    {
+        bool rep = false; // petit pd cet fois je mets des trucs pour comprendre ce que j'écris
+        int packetSize = udp.parsePacket(); // on lit si il y a un paquet disponible et on prend la valeur de la taille
+        if (packetSize == 42)
+        {                                               // Si on a bien les 22 octtets  du header( predixe) et après les ifnormations avec 4 octets par valeur
+            uint8_t buffer[42];                         // crée un tableau d’octets de 64 éléments pour stocker le contenu du paquet
+            int len = udp.read(buffer, sizeof(buffer)); // il met dans buffer et prends la taille
+            if (len == 42)
+            { // si il y a qlq chose
+                if (buffer[0] == 0xAB && buffer[1] == 0x55)
+                { // on vérifie que le paquet contient bien l'entête qu'on avait définit
+                    memcpy(&roll_Kd, &buffer[2], 4);
+                    memcpy(&roll_Ki, &buffer[6], 4);
+                    memcpy(&roll_Kp, &buffer[10], 4);
+                    memcpy(&pitch_Kd, &buffer[14], 4);
+                    memcpy(&pitch_Ki, &buffer[18], 4);
+                    memcpy(&pitch_Kp, &buffer[22], 4);
+                    memcpy(&yaw_Kd, &buffer[26], 4);
+                    memcpy(&yaw_Ki, &buffer[30], 4);
+                    memcpy(&yaw_Kp, &buffer[34], 4);
+                    memcpy(&throttle, &buffer[38], 4);
+                    rep = true;
+                }
+
+                Serial.println("Received PID parameters:");
+            }
+        }
+        vTaskDelay(5 / portTICK_PERIOD_MS); // Small delay to prevent task hogging CPU
+    }
+}
+#endif
+
 void computeAngle(void *parameters)
 {
     int16_t aix, aiy, aiz, tempRaw;
@@ -79,10 +117,9 @@ void computeAngle(void *parameters)
 
     filter.begin(mad_freq);
 
-
     TickType_t last = xTaskGetTickCount();
     const TickType_t period = pdMS_TO_TICKS(1000 / mad_freq);
-    
+
     for (;;)
     {
 
@@ -117,9 +154,12 @@ void computeAngle(void *parameters)
             ((DroneState *)parameters)->pitch = filter.getPitch();
             ((DroneState *)parameters)->yaw = filter.getYaw();
             xSemaphoreGive(((DroneState *)parameters)->mutex);
+
+            #if debug
             Serial.println(String(((DroneState *)parameters)->roll) + p1 + String(((DroneState *)parameters)->pitch) + p1 + String(((DroneState *)parameters)->yaw));
             // write the same print but with arbitrary values
             // Serial.println(String(90) + p1 + String(0) + p1 + String(180));
+            #endif
         }
         else
         {

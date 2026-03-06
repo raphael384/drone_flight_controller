@@ -2,6 +2,8 @@
 #include <Arduino.h>
 #include <MadgwickAHRS.h>
 #include <pid.h>
+#include <WiFi.h>
+
 // ICM-20602 I2C address (default is 0x68 when AD0 is low)
 #define ICM20602_ADDR 0x68
 
@@ -9,11 +11,19 @@
 #define WHO_AM_I 0x75
 #define PWR_MGMT_1 0x6B
 #define ACCEL_XOUT_H 0x3B
-;
+
+
+// ---------- CONFIG WiFi ----------
+const char *ssid = "A3 Hotspot";
+const char *password = "raphraph";
+
+// ---------- CONFIG UDP ----------
+WiFiUDP udp;
+const int localPort = 4210; // port d'écoute de l'ESP32
 
 static unsigned long loopCounter = 0;
 
-void frequency(void * parameters)
+void frequency(void *parameters)
 {
   for (;;)
   {
@@ -23,12 +33,25 @@ void frequency(void * parameters)
   }
 }
 
-
-
 void setup()
 {
   Wire.begin(21, 22);   // Initialize I2C communication
   Serial.begin(115200); // Initialize serial communication for debugging
+
+  // Connexion WiFi
+  Serial.println("Connexion au WiFi...");
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED)
+  {
+    delay(500);
+    Serial.print(".");
+  }
+  Serial.println("\nWiFi connecté !");
+  Serial.print("Adresse IP ESP32: ");
+  Serial.println(WiFi.localIP());
+
+  // Démarre UDP
+  udp.begin(localPort);
 
   // Wake up the ICM-20602
   Wire.beginTransmission(ICM20602_ADDR);
@@ -60,7 +83,6 @@ void setup()
     Serial.println("Failed to communicate with ICM-20602.");
   }
 
-
   // Ensure the pins used for controllers are outputs (required for LEDs/PWM)
   pinMode(5, OUTPUT);
   pinMode(17, OUTPUT);
@@ -76,6 +98,10 @@ void setup()
 
   xTaskCreate(computeAngle, "ComputeAngleTask", 4096, &droneState, 1, NULL);
   xTaskCreate(flyDrone, "FlyDroneTask", 4096, &droneState, 1, NULL);
+
+#if PID_SETUP
+  xTaskCreate(chgmt_pid, "ChangePIDTask", 4096, NULL, 1, NULL); // Run on core 0 to handle UDP communication
+#endif
   // xTaskCreate(frequency, "FrequencyTask", 2048, NULL, 1, NULL);
 }
 
