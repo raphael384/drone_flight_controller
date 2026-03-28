@@ -3,13 +3,6 @@
 #include <MadgwickAHRS.h>
 #include <pid.h>
 
-// ICM-20602 I2C address (default is 0x68 when AD0 is low)
-#define ICM20602_ADDR 0x68
-
-// Register addresses
-#define WHO_AM_I 0x75
-#define PWR_MGMT_1 0x6B
-#define ACCEL_XOUT_H 0x3B
 
 float pitch_consign = 0, roll_consign = 0, yaw_consign = 180;
 
@@ -52,24 +45,19 @@ float convertRawGyro(int gRaw)
 
 void frontRightController(int throttle)
 {
-    int value = constrain(throttle, DSHOT_THROTTLE_MIN, DSHOT_THROTTLE_MAX);
-    motor01.sendThrottleValue(value);
+    motor01.sendThrottleValue(throttle);
 }
 void frontLeftController(int throttle)
 {
-    int value = constrain(throttle, DSHOT_THROTTLE_MIN, DSHOT_THROTTLE_MAX);
-    motor02.sendThrottleValue(value); // PWM pin for front left motor
+    motor02.sendThrottleValue(throttle);
 }
 void backRightController(int throttle)
 {
-    int value = constrain(throttle, DSHOT_THROTTLE_MIN, DSHOT_THROTTLE_MAX);
-    motor03.sendThrottleValue(value); // PWM pin for back right motor
+    motor03.sendThrottleValue(throttle);
 }
 void backLeftController(int throttle)
 {
-    int value = constrain(throttle, DSHOT_THROTTLE_MIN, DSHOT_THROTTLE_MAX);
-    motor04.sendThrottleValue(value); // PWM pin for back left motor
-}
+    motor04.sendThrottleValue(throttle);}
 
 #if PID_SETUP
 void chgmt_pid(void *parameters)

@@ -4,13 +4,6 @@
 #include <pid.h>
 #include <WiFi.h>
 
-// ICM-20602 I2C address (default is 0x68 when AD0 is low)
-#define ICM20602_ADDR 0x68
-
-// Register addresses
-#define WHO_AM_I 0x75
-#define PWR_MGMT_1 0x6B
-#define ACCEL_XOUT_H 0x3B
 
 
 DShotRMT motor01(MOTOR01_PIN, RMT_CHANNEL_0);
@@ -18,17 +11,11 @@ DShotRMT motor02(MOTOR02_PIN, RMT_CHANNEL_1);
 DShotRMT motor03(MOTOR03_PIN, RMT_CHANNEL_2);
 DShotRMT motor04(MOTOR04_PIN, RMT_CHANNEL_3);
 
-
-// ---------- CONFIG WiFi ----------
-const char *ssid = "A3 Hotspot";
-const char *password = "raphraph";
-
 // ---------- CONFIG UDP ----------
 WiFiUDP udp;
 const int localPort = 4210; // port d'écoute de l'ESP32
 
 static unsigned long loopCounter = 0;
-
 void frequency(void *parameters)
 {
   for (;;)
@@ -39,26 +26,9 @@ void frequency(void *parameters)
   }
 }
 
-void setup()
+void setupGyro()
 {
-  Wire.begin(21, 22);   // Initialize I2C communication
-  Serial.begin(115200); // Initialize serial communication for debugging
-
-  // Connexion WiFi
-  Serial.println("Connexion au WiFi...");
-  WiFi.begin(ssid, password);
-  while (WiFi.status() != WL_CONNECTED)
-  {
-    delay(500);
-    Serial.print(".");
-  }
-  Serial.println("\nWiFi connecté !");
-  Serial.print("Adresse IP ESP32: ");
-  Serial.println(WiFi.localIP());
-
-  // Démarre UDP
-  udp.begin(localPort);
-
+  Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN); // Initialize I2C communication
   // Wake up the ICM-20602
   Wire.beginTransmission(ICM20602_ADDR);
   Wire.write(PWR_MGMT_1); // Power management register
@@ -88,6 +58,28 @@ void setup()
   {
     Serial.println("Failed to communicate with ICM-20602.");
   }
+}
+
+void setup()
+{
+  Serial.begin(115200); // Initialize serial communication for debugging
+
+  // Connexion WiFi
+  Serial.println("Connexion au WiFi...");
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  while (WiFi.status() != WL_CONNECTED)
+  {
+    delay(500);
+    Serial.print(".");
+  }
+  Serial.println("\nWiFi connecté !");
+  Serial.print("Adresse IP ESP32: ");
+  Serial.println(WiFi.localIP());
+
+  // Démarre UDP
+  udp.begin(localPort);
+
+  setupGyro();
 
   motor01.begin(DSHOT_MODE, false);
   motor02.begin(DSHOT_MODE, false);
@@ -104,7 +96,6 @@ void setup()
     delay(10);
   }
 
-
   static DroneState droneState;
   droneState.mutex = xSemaphoreCreateMutex();
   droneState.roll = 0.0f;
@@ -112,7 +103,7 @@ void setup()
   droneState.yaw = 0.0f;
   droneState.freq = 100; // 100 Hz update rate
 
-  // xTaskCreate(computeAngle, "ComputeAngleTask", 4096, &droneState, 1, NULL);
+  xTaskCreate(computeAngle, "ComputeAngleTask", 4096, &droneState, 1, NULL);
   xTaskCreate(flyDrone, "FlyDroneTask", 4096, &droneState, 1, NULL);
 
 #if PID_SETUP
