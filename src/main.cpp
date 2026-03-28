@@ -13,6 +13,12 @@
 #define ACCEL_XOUT_H 0x3B
 
 
+DShotRMT motor01(MOTOR01_PIN, RMT_CHANNEL_0);
+DShotRMT motor02(MOTOR02_PIN, RMT_CHANNEL_1);
+DShotRMT motor03(MOTOR03_PIN, RMT_CHANNEL_2);
+DShotRMT motor04(MOTOR04_PIN, RMT_CHANNEL_3);
+
+
 // ---------- CONFIG WiFi ----------
 const char *ssid = "A3 Hotspot";
 const char *password = "raphraph";
@@ -83,11 +89,21 @@ void setup()
     Serial.println("Failed to communicate with ICM-20602.");
   }
 
-  // Ensure the pins used for controllers are outputs (required for LEDs/PWM)
-  pinMode(5, OUTPUT);
-  pinMode(17, OUTPUT);
-  pinMode(16, OUTPUT);
-  pinMode(2, OUTPUT);
+  motor01.begin(DSHOT_MODE, false);
+  motor02.begin(DSHOT_MODE, false);
+  motor03.begin(DSHOT_MODE, false);
+  motor04.begin(DSHOT_MODE, false);
+
+  Serial.println("Arming ESC...");
+  for (int i = 0; i < 300; i++)
+  {
+    motor01.sendThrottleValue(DSHOT_CMD_MOTOR_STOP);
+    motor02.sendThrottleValue(DSHOT_CMD_MOTOR_STOP);
+    motor03.sendThrottleValue(DSHOT_CMD_MOTOR_STOP);
+    motor04.sendThrottleValue(DSHOT_CMD_MOTOR_STOP);
+    delay(10);
+  }
+
 
   static DroneState droneState;
   droneState.mutex = xSemaphoreCreateMutex();
@@ -96,7 +112,7 @@ void setup()
   droneState.yaw = 0.0f;
   droneState.freq = 100; // 100 Hz update rate
 
-  xTaskCreate(computeAngle, "ComputeAngleTask", 4096, &droneState, 1, NULL);
+  // xTaskCreate(computeAngle, "ComputeAngleTask", 4096, &droneState, 1, NULL);
   xTaskCreate(flyDrone, "FlyDroneTask", 4096, &droneState, 1, NULL);
 
 #if PID_SETUP

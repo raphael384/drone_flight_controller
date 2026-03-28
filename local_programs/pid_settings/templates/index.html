@@ -11,6 +11,7 @@
     <!-- create a list of 10 inputs and one send button -->
     <!-- these are for numers so adjust -->
     <!-- add titles on top of each input -->
+    <h1>Drone PID parameters</h1>
     <form id="monForm">
         <div class="column">
             <div>
@@ -39,17 +40,75 @@
             </div>
         </div>
         <div class="bottom">
-        <label for="throttle">Throttle</label>
-        <input id="throttle" value="1" step="0.1" type="number" placeholder="throttle">
-        <button type="submit">Send</button>
+            <label for="throttle">Throttle</label>
+            <input id="throttle" value="1" step="0.1" type="number" placeholder="throttle">
+            <button type="submit">Send</button>
+            <button type="submit" class="reset">Reset</button>
         </div>
     </form>
-
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500&display=swap" rel="stylesheet">
     <script>
+
+
+        function fetchJSONData() {
+            fetch('/api/pid', {
+                method: "GET"
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! Status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log("Data received from server:", data);
+
+                    // Update form fields with received data
+                    document.getElementById("roll_kp").value = data.roll.kp;
+                    document.getElementById("roll_ki").value = data.roll.ki;
+                    document.getElementById("roll_kd").value = data.roll.kd;
+
+                    document.getElementById("pitch_kp").value = data.pitch.kp;
+                    document.getElementById("pitch_ki").value = data.pitch.ki;
+                    document.getElementById("pitch_kd").value = data.pitch.kd;
+
+                    document.getElementById("yaw_kp").value = data.yaw.kp;
+                    document.getElementById("yaw_ki").value = data.yaw.ki;
+                    document.getElementById("yaw_kd").value = data.yaw.kd;
+
+                    document.getElementById("throttle").value = data.throttle;
+                })
+                .catch(error => console.error('Failed to fetch data:', error));
+        }
+        fetchJSONData();
+
+
+
 
         document.getElementById("monForm").addEventListener("submit", function (e) {
 
             e.preventDefault(); // empêche le reload
+
+            if (e.submitter.classList.contains("reset")) {
+                // Reset to default values
+                document.getElementById("roll_kp").value = 1;
+                document.getElementById("roll_ki").value = 0;
+                document.getElementById("roll_kd").value = 0;
+
+                document.getElementById("pitch_kp").value = 1;
+                document.getElementById("pitch_ki").value = 0;
+                document.getElementById("pitch_kd").value = 0;
+
+                document.getElementById("yaw_kp").value = 1;
+                document.getElementById("yaw_ki").value = 0;
+                document.getElementById("yaw_kd").value = 0;
+
+                document.getElementById("throttle").value = 1;
+
+                return; // stop further execution
+            }
 
             // Récupération des valeurs
             const data = {
@@ -111,6 +170,18 @@
             /* horizontal */
             align-items: center;
             /* vertical */
+            font-family: "Montserrat";
+        }
+
+        h1 {
+            /* hard set position */
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+
+            text-align: center;
+            margin-bottom: 20px;
         }
 
 
@@ -145,10 +216,18 @@
 
         input {
             padding: 5px;
+            border-radius: 10px;
+            border-color: rgb(83, 83, 187);
+            border-width: 2px;
+            border-style: solid;
+            
         }
 
         button {
             padding: 10px;
+            color: white;
+            background-color: rgb(83, 83, 187);
+            border-radius: 10px;
         }
     </style>
 

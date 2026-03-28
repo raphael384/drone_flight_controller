@@ -52,23 +52,23 @@ float convertRawGyro(int gRaw)
 
 void frontRightController(int throttle)
 {
-    int value = map(throttle, 0, 100, 0, 255);
-    analogWrite(5, value); // PWM pin for front right motor
+    int value = constrain(throttle, DSHOT_THROTTLE_MIN, DSHOT_THROTTLE_MAX);
+    motor01.sendThrottleValue(value);
 }
 void frontLeftController(int throttle)
 {
-    int value = map(throttle, 0, 100, 0, 255);
-    analogWrite(17, value); // PWM pin for front left motor
+    int value = constrain(throttle, DSHOT_THROTTLE_MIN, DSHOT_THROTTLE_MAX);
+    motor02.sendThrottleValue(value); // PWM pin for front left motor
 }
 void backRightController(int throttle)
 {
-    int value = map(throttle, 0, 100, 0, 255);
-    analogWrite(16, value); // PWM pin for back right motor
+    int value = constrain(throttle, DSHOT_THROTTLE_MIN, DSHOT_THROTTLE_MAX);
+    motor03.sendThrottleValue(value); // PWM pin for back right motor
 }
 void backLeftController(int throttle)
 {
-    int value = map(throttle, 0, 100, 0, 255);
-    analogWrite(2, value); // PWM pin for back left motor
+    int value = constrain(throttle, DSHOT_THROTTLE_MIN, DSHOT_THROTTLE_MAX);
+    motor04.sendThrottleValue(value); // PWM pin for back left motor
 }
 
 #if PID_SETUP
@@ -99,7 +99,8 @@ void chgmt_pid(void *parameters)
                     rep = true;
                 }
 
-                Serial.println("Received PID parameters:");
+                Serial.print("Received PID parameters: ");
+                Serial.println("Roll Kp: " + String(roll_Kp) + ", Ki: " + String(roll_Ki) + ", Kd: " + String(roll_Kd));
             }
         }
         vTaskDelay(5 / portTICK_PERIOD_MS); // Small delay to prevent task hogging CPU
@@ -217,7 +218,7 @@ void flyDrone(void *parameters)
         yaw_output = constrain(yaw_output, -50, 50); // Limit output to prevent excessive motor speeds
         yaw_previous_error = yaw_error;
 
-        float base_throttle = 50; // Base throttle for hover
+        float base_throttle = 100; // Base throttle for hover
 
         // Adjust throttle based on PID output
         frontLeftController(base_throttle - 0 + roll_output + 0);  // Front left motor
